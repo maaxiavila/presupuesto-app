@@ -33,7 +33,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 </style></head><body>
 <div id="app"><div class="espera"><p>Abriendo…</p></div></div>
 <template id="app-tpl">
-<div class="app" style="box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #EDF1F0; color: #12262A; font-family: 'Onest', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+<div class="app" style="position: relative; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #EDF1F0; color: #12262A; font-family: 'Onest', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
 
 <sc-if value="{{ hasAviso }}"><div role="status" style="flex: none; background: #FFE9C2; padding: 10px 16px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>{{ aviso }}</span><sc-if value="{{ canRetry }}"><button type="button" onClick="{{ retry }}" style="flex: none; min-height: 44px; border: 0; padding: 0; background: transparent; font: inherit; font-weight: 700; color: #0B5C63; cursor: pointer">Reintentar</button></sc-if></div></sc-if>
 
@@ -89,7 +89,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <div style="background: #FFFFFF; border-radius: 20px; padding: 18px">
 <h2 style="margin: 0 0 6px; font-size: 18px; font-weight: 700">Movimientos</h2>
 <sc-if value="{{ noMovs }}"><div style="color: #52666A">Todavía no cargaste nada este mes. Tocá el botón + para anotar el primero.</div></sc-if>
-<sc-for list="{{ movs }}" as="v"><button type="button" aria-expanded="{{ v.open }}" onClick="{{ v.toggle }}" style="width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 0"><span style="{{ v.ico }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ v.path }}"></path></svg></span><span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{ v.desc }}</span><span style="display: block; font-size: 13px; color: #52666A">{{ v.meta }}</span></span><span style="{{ v.style }}">{{ v.amt }}</span></button><sc-if value="{{ v.open }}"><div style="padding: 2px 0 12px"><sc-if value="{{ v.hasNota }}"><div style="font-size: 14px; color: #52666A; padding-bottom: 8px">{{ v.nota }}</div></sc-if><div style="display: flex; gap: 8px"><sc-if value="{{ v.canEdit }}"><button type="button" onClick="{{ v.edit }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer; background: #E4EAE9; color: #12262A">Editar</button></sc-if><sc-if value="{{ v.canDel }}"><button type="button" onClick="{{ v.del }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer; background: #E4EAE9; color: #B23C0A">{{ v.delLabel }}</button></sc-if></div></div></sc-if></sc-for>
+<sc-for list="{{ movs }}" as="v"><button type="button" aria-expanded="{{ v.open }}" onClick="{{ v.toggle }}" style="width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 0"><span style="{{ v.ico }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ v.path }}"></path></svg></span><span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{ v.desc }}</span><span style="display: block; font-size: 13px; color: #52666A">{{ v.meta }}</span><span style="display: block; font-size: 13px; color: #52666A">{{ v.fecha }}</span></span><span style="{{ v.style }}">{{ v.amt }}</span></button><sc-if value="{{ v.open }}"><div style="padding: 2px 0 12px"><sc-if value="{{ v.hasNota }}"><div style="font-size: 14px; color: #52666A; padding-bottom: 8px">{{ v.nota }}</div></sc-if><div style="display: flex; gap: 8px"><sc-if value="{{ v.canEdit }}"><button type="button" onClick="{{ v.edit }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer; background: #E4EAE9; color: #12262A">Editar</button></sc-if><sc-if value="{{ v.canDel }}"><button type="button" onClick="{{ v.del }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer; background: #E4EAE9; color: #B23C0A">{{ v.delLabel }}</button></sc-if></div></div></sc-if></sc-for>
 </div>
 </div>
 </div>
@@ -294,6 +294,17 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <button type="button" onClick="{{ goAnual }}" style="{{ tAnual }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-7M12 20V5M19 20v-10"></path></svg>Año</button>
 </nav>
 </sc-if>
+
+<sc-if value="{{ isConf }}">
+<div style="position: absolute; inset: 0; display: flex; align-items: flex-end; background: rgba(18, 38, 42, 0.55)">
+<div role="alertdialog" aria-modal="true" aria-labelledby="conf-t" aria-describedby="conf-d" style="width: 100%; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="conf-t" style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">{{ cT }}</h2>
+<div id="conf-d">{{ cD }}</div>
+<sc-if value="{{ cDoble }}"><button type="button" role="checkbox" aria-checked="{{ cOk }}" onClick="{{ cMarca }}" style="min-height: 52px; border: 0; border-radius: 12px; padding: 0 14px; background: #FFE9C2; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px"><span style="{{ cCaja }}"><sc-if value="{{ cOk }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg></sc-if></span>Entiendo que no se puede recuperar</button></sc-if>
+<div style="display: flex; gap: 10px"><button type="button" id="conf-no" onClick="{{ cNo }}" style="flex: 1; min-height: 52px; border: 0; border-radius: 12px; background: #E4EAE9; color: #12262A; font: inherit; font-weight: 700; cursor: pointer">Cancelar</button><button type="button" aria-disabled="{{ cOff }}" onClick="{{ cHacer }}" style="{{ cSiStyle }}">{{ cSi }}</button></div>
+</div>
+</div>
+</sc-if>
 </div>
 </template>
 <script src="lib/preact.js"></script>
@@ -343,7 +354,8 @@ class Guardado extends Vista {
     const v = this.renderVals();
     return pantalla.map((f) => f(v));
   }
-  componentDidMount() { this.conectar(); }
+  componentDidMount() { this.conectar(); addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.state.conf) super.setState({ conf: null }); }); }
+  componentDidUpdate(_, antes) { if (this.state.conf && !antes.conf) document.getElementById('conf-no')?.focus(); }
   async conectar() {
     this.bajas.forEach((f) => f()); this.bajas = []; this.llego = {}; this.firme = {};
     clearTimeout(this.reloj); super.setState({ falla: null, viejo: false });
@@ -461,6 +473,7 @@ const ICO = {
 };
 const ico = (color, n = 40) => ({ width: n + 'px', height: n + 'px', flex: 'none', borderRadius: '50%', background: color, color: '#FFFFFF', display: 'grid', placeItems: 'center' });
 const fmt = (n) => (n < 0 ? '−$' : '$') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const cuandoFue = (n) => { if (!n) return ''; const d = new Date(n), dd = (x) => String(x).padStart(2, '0'); return dd(d.getDate()) + '/' + dd(d.getMonth() + 1) + '/' + d.getFullYear() + ', ' + dd(d.getHours()) + ':' + dd(d.getMinutes()); };
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const FIJAS = ['Ingresos','Ahorro','Movimientos'];
 const CATS0 = [...GASTOS, ...FIJAS].map((n) => ({ id: n, name: n, ico: n, color: COL[n], subs: (SUBS[n] || OTROS[{ Ingresos: 'Ingreso', Ahorro: 'Ahorro', Movimientos: 'Movim' }[n]]).map((x) => ({ id: x, name: x, dir: x === 'Préstamo dado' ? -1 : 1 })) }));
@@ -517,16 +530,17 @@ class Component extends DCLogic {
     const empty = catRows.filter((c) => !c.p && !c.r).map((c) => nom(c.n));
 
     const payDone = sum(pays.map((p) => parcDe(p.id))), payTotal = payDone + sum(pays.map(faltaDe));
+    const pedir = (k, id) => () => set({ conf: { k, id, at: Date.now(), ok: false } });
     const row = (p) => { const falta = faltaDe(p), paid = falta === 0, parcial = !paid && falta < p.amt; return { name: p.name, path: pathDe(p.cat), ico: icoDe(p.cat), meta: nom(p.cat) + (p.cuota ? ' · Cuota ' + p.cuota : '') + (paid ? ' · Pagado' : parcial ? ' · Parcial: pagaste ' + fmt(p.amt - falta) + ' de ' + fmt(p.amt) : ''), amt: fmt(paid ? p.amt : falta), paid, marca: true, abre: false,
       amtStyle: { fontWeight: 600, color: paid ? '#52666A' : '#12262A', textDecoration: paid ? 'line-through' : 'none' },
       check: { width: '26px', height: '26px', flex: 'none', boxSizing: 'border-box', borderRadius: '14px', border: '2px solid ' + (paid || parcial ? '#0B5C63' : '#7F9194'), background: paid ? '#0B5C63' : parcial ? 'linear-gradient(90deg, #0B5C63 50%, #FFFFFF 50%)' : '#FFFFFF', display: 'grid', placeItems: 'center' },
-      toggle: () => set({ movs: paid ? sinUltimo(p.id) : [...movs, { ...movDe(m, p), amt: falta }] }) }; };
+      toggle: pedir('pago', p.id) }; };
     // en modo edición, tocar un gasto fijo lo abre en vez de marcarlo como pagado
-    const abrir = (t, x) => set({ f: { t, id: x ? x.id : null, name: x ? x.name : '', cat: x && x.cat ? x.cat : gas[0].id, base: x ? x.v : all(0), val: '', d: m }, menu: '', delOk: false, toast: null });
+    const abrir = (t, x) => set({ f: { t, id: x ? x.id : null, name: x ? x.name : '', cat: x && x.cat ? x.cat : gas[0].id, base: x ? x.v : all(0), val: '', d: m }, menu: '', toast: null });
     const rowE = (x) => ({ name: x.name, path: pathDe(x.cat), ico: icoDe(x.cat), meta: nom(x.cat) + (x.v[m] ? '' : ' · Este mes no se paga'), amt: fmt(x.v[m]), amtStyle: { fontWeight: 600 }, paid: false, marca: false, abre: true, check: {}, toggle: () => abrir('fijo', x) });
     const fe = !!s.fijEdit;
     const payGroups = [
-      { title: 'Cuotas del mes', canEdit: false, total: fmt(sum(cuo.map((x) => x.amt))), items: cuo.map(row), addLabel: 'Agregar deuda o cuotas', add: () => set({ toast: null, deu: nueva, menu: '', delOk: false }) },
+      { title: 'Cuotas del mes', canEdit: false, total: fmt(sum(cuo.map((x) => x.amt))), items: cuo.map(row), addLabel: 'Agregar deuda o cuotas', add: () => set({ toast: null, deu: nueva, menu: '' }) },
       { title: 'Gastos fijos', canEdit: FS.length > 0, editLabel: fe ? 'Listo' : 'Editar', editAria: fe ? 'Terminar de editar gastos fijos' : 'Editar gastos fijos', edit: () => set({ fijEdit: !fe }), total: fmt(sum(fij.map((x) => x.amt))), items: fe ? FS.map(rowE) : fij.map(row), addLabel: 'Agregar gasto fijo', add: () => abrir('fijo') }];
 
     // pago de deudas: cuotas pendientes en orden
@@ -544,7 +558,7 @@ class Component extends DCLogic {
     const pBal = sum(movs.filter((v) => v.m <= pM).map(eff)), pMes = MESES[pM].toLowerCase(), pLeft = pMax - pTot;
     const debts = DS.map((d) => {
       const pe = pend(d), n = d[4] - pe.length, left = sum(pe.map((c) => c.falta)), par = pe.filter((c) => c.falta < c.amt);
-      return { l: left, canPay: pe.length > 0, hasParte: par.length > 0, parte: par.map((c) => (d[4] === 1 ? 'Pagaste ' : 'Cuota ' + c.nro + ': pagaste ') + fmt(c.amt - c.falta) + ', faltan ' + fmt(c.falta)).join(' · '), payAria: 'Pagar ' + (d[0] + ' ' + d[1]).trim(), pay: () => set({ pag: { id: d[7], val: null, m }, toast: null }), editAria: 'Editar ' + d[0], edit: () => set({ toast: null, deu: { id: d[7], name: d[0], who: d[1], cat: d[2], val: String(d[3]), n: d[4], f: d[5] }, menu: '', delOk: false }), path: pathDe(d[2]), ico: icoDe(d[2]), name: d[0], who: d[1], left: fmt(left), meta: left === 0 ? 'Saldada' : d[4] === 1 ? 'Un solo pago, en ' + mesDe(d[5]).toLowerCase() : n + ' de ' + d[4] + ' pagadas · ' + fmt(d[3]) + ' c/u', segs: Array.from({ length: d[4] }, (_, i) => { const c = pe.find((x) => x.nro === i + 1), q = c ? Math.round((1 - c.falta / c.amt) * 100) : 100; return { st: { flex: '1 1 0', height: '10px', borderRadius: '3px', background: q === 100 ? '#0B5C63' : q === 0 ? '#D9E2E1' : 'linear-gradient(90deg, #0B5C63 ' + q + '%, #D9E2E1 ' + q + '%)' } }; }) };
+      return { l: left, canPay: pe.length > 0, hasParte: par.length > 0, parte: par.map((c) => (d[4] === 1 ? 'Pagaste ' : 'Cuota ' + c.nro + ': pagaste ') + fmt(c.amt - c.falta) + ', faltan ' + fmt(c.falta)).join(' · '), payAria: 'Pagar ' + (d[0] + ' ' + d[1]).trim(), pay: () => set({ pag: { id: d[7], val: null, m }, toast: null }), editAria: 'Editar ' + d[0], edit: () => set({ toast: null, deu: { id: d[7], name: d[0], who: d[1], cat: d[2], val: String(d[3]), n: d[4], f: d[5] }, menu: '' }), path: pathDe(d[2]), ico: icoDe(d[2]), name: d[0], who: d[1], left: fmt(left), meta: left === 0 ? 'Saldada' : d[4] === 1 ? 'Un solo pago, en ' + mesDe(d[5]).toLowerCase() : n + ' de ' + d[4] + ' pagadas · ' + fmt(d[3]) + ' c/u', segs: Array.from({ length: d[4] }, (_, i) => { const c = pe.find((x) => x.nro === i + 1), q = c ? Math.round((1 - c.falta / c.amt) * 100) : 100; return { st: { flex: '1 1 0', height: '10px', borderRadius: '3px', background: q === 100 ? '#0B5C63' : q === 0 ? '#D9E2E1' : 'linear-gradient(90deg, #0B5C63 ' + q + '%, #D9E2E1 ' + q + '%)' } }; }) };
     });
     const maxC = Math.max(...MESES.map((_, i) => planDe(i).C));
     const debtBars = MESES.map((n, i) => { const c = planDe(i).C; return { l: n[0], bar: { width: '100%', height: Math.max(2, c / (maxC || 1) * 74) + 'px', borderRadius: '3px 3px 0 0', background: i === m ? '#D96F32' : '#0B5C63' } }; });
@@ -581,7 +595,7 @@ class Component extends DCLogic {
     const redText = (gorda ? 'Lo que más pesa es ' + gorda.name + ': ' + fmt(gorda.amt) + ' por mes. ' : '') + (Z.min < 0 ? 'Aun usando lo que sobra de otros meses, a fin de ' + mesDe(Z.mi).toLowerCase() + ' faltan ' + fmt(-Z.min) + '.' : 'Se cubre con lo que sobra de los meses anteriores.');
     // alta y edición de deudas
     const nueva = { id: null, name: '', who: '', cat: by('Deudas') ? 'Deudas' : gas[0].id, val: '', n: 1, f: m };
-    const deu = s.deu === undefined ? (this.props.deuda ? nueva : null) : s.deu, D = deu || nueva, setD = (o) => set({ deu: { ...D, ...o }, delOk: false });
+    const deu = s.deu === undefined ? (this.props.deuda ? nueva : null) : s.deu, D = deu || nueva, setD = (o) => set({ deu: { ...D, ...o } });
     const dVal = Number(D.val || 0), antes = Math.max(0, -D.f), dOk = !!D.name.trim() && dVal > 0 && D.n > antes, fin = D.f + D.n - 1;
     const fila = [D.name.trim(), D.who.trim(), (by(D.cat) || gas[0]).id, dVal, D.n, D.f, antes, D.id || 'n' + Date.now()];
     const conD = D.id ? DS.map((d) => d[7] === D.id ? fila : d) : [...DS, fila], ZD = dOk ? rojo(conD) : Z;
@@ -591,7 +605,7 @@ class Component extends DCLogic {
     const devuelto = (id) => sum(movs.filter((v) => v.lid === id && v.dir === 1).map((v) => v.amt));
     const fIni = () => { const [t, id] = (this.props.form || '').split(':'); if (!t) return null; const x = (t === 'fijo' ? FS : IS).find((y) => y.id === id); return { t, id: x ? x.id : null, name: x ? x.name : '', cat: x && x.cat ? x.cat : gas[0].id, base: x ? x.v : all(0), val: '', d: m }; };
     const fo = s.f === undefined ? fIni() : s.f, O = fo || { t: 'fijo', id: null, name: '', cat: gas[0].id, base: all(0), val: '', d: 0 };
-    const setF = (o) => set({ f: { ...O, ...o }, delOk: false }), serie = O.t === 'fijo' || O.t === 'ing', fNum = Number(O.val || 0), dig = (e) => e.target.value.replace(/\D/g, '').slice(0, 10);
+    const setF = (o) => set({ f: { ...O, ...o } }), serie = O.t === 'fijo' || O.t === 'ing', fNum = Number(O.val || 0), dig = (e) => e.target.value.replace(/\D/g, '').slice(0, 10);
     const fV = O.val === '' ? O.base : O.base.map((x, i) => i >= O.d ? fNum : x), fCat = by(O.cat) || gas[0], fPres = PS.find((x) => x.id === O.id), fDev = fPres ? devuelto(fPres.id) : 0, fDebe = fPres ? fPres.amt - fDev : 0;
     const fNom = O.name.trim(), cambiar = (L, x) => O.id ? L.map((y) => y.id === O.id ? { ...y, ...x } : y) : [...L, { id: 'n' + Date.now(), ...x }];
     const fOk = serie ? !!fNom && (!!O.id || sum(fV) > 0) : O.t === 'pres' ? !!fNom && fNum > 0 && fNum >= fDev : fNum > 0;
@@ -609,10 +623,10 @@ class Component extends DCLogic {
       const otros = movs.filter((v) => !(v.lid === id && v.dir === -1)).map((v) => v.lid === id ? { ...v, desc: 'Devolución de ' + fNom } : v);
       set({ ...fin, pres: O.id ? PS.map((y) => y.id === id ? x : y) : [...PS, x], movs: O.d < 0 ? otros : [...otros, movP(id, fNom, fNum, O.d, -1)] });
     };
-    const fBorrar = () => !s.delOk ? set({ delOk: true }) : set({ f: null, delOk: false, ...(O.t === 'fijo' ? { fijos: FS.filter((x) => x.id !== O.id) } : O.t === 'ing' ? { ings: IS.filter((x) => x.id !== O.id) } : { pres: PS.filter((x) => x.id !== O.id), movs: movs.filter((v) => v.lid !== O.id) }) });
+    const fBorrar = () => ({ f: null, ...(O.t === 'fijo' ? { fijos: FS.filter((x) => x.id !== O.id) } : O.t === 'ing' ? { ings: IS.filter((x) => x.id !== O.id) } : { pres: PS.filter((x) => x.id !== O.id), movs: movs.filter((v) => v.lid !== O.id) }) });
     const pres = PS.map((x) => { const dv = devuelto(x.id), left = x.amt - dv; return { l: left, who: x.who, left: fmt(left), estado: left ? 'te debe' : 'saldado', meta: 'Le prestaste ' + fmt(x.amt) + (x.m < 0 ? ' antes de 2027' : ' en ' + MESES[x.m].toLowerCase()) + (dv && left ? ' · Te devolvió ' + fmt(dv) : ''), canCob: left > 0,
-      cobAria: 'Anotar devolución de ' + x.who, cob: () => set({ f: { t: 'cob', id: x.id, name: '', cat: gas[0].id, base: all(0), val: String(left), d: Math.max(m, x.m) }, toast: null, delOk: false }),
-      editAria: 'Editar préstamo a ' + x.who, edit: () => set({ f: { t: 'pres', id: x.id, name: x.who, cat: gas[0].id, base: all(0), val: String(x.amt), d: x.m }, toast: null, delOk: false }) }; });
+      cobAria: 'Anotar devolución de ' + x.who, cob: () => set({ f: { t: 'cob', id: x.id, name: '', cat: gas[0].id, base: all(0), val: String(left), d: Math.max(m, x.m) }, toast: null }),
+      editAria: 'Editar préstamo a ' + x.who, edit: () => set({ f: { t: 'pres', id: x.id, name: x.who, cat: gas[0].id, base: all(0), val: String(x.amt), d: x.m }, toast: null }) }; });
     const add = () => {
       const name = (s.nuevo || '').trim(); if (!name) return;
       if (items.some((x) => x.name.toLowerCase() === name.toLowerCase())) return set({ dup: true });
@@ -623,18 +637,43 @@ class Component extends DCLogic {
     const editDone = () => set({ ...write(items.map((x) => x.name.trim() ? x : { ...x, name: x.base || x.id })), edit: '', nuevo: '', dup: false, icoDe: null });
     const types = [['Gasto','Gasto'], ['Ingreso','Ingreso'], ['Ahorro','Ahorro'], ['Movim','Otro']].map(([id, l]) => ({ l, on: s.type === id, pick: () => set({ type: id, sub: null, menu: '' }), st: { height: '44px', border: 0, borderRadius: '9px', padding: 0, font: 'inherit', fontSize: '15px', fontWeight: s.type === id ? 700 : 500, cursor: 'pointer', color: s.type === id ? '#12262A' : '#FFFFFF', background: s.type === id ? '#FFFFFF' : 'transparent' } }));
     const amt = Number(s.amt || 0);
-    const em = s.em ? movs.find((v) => v.id === s.em) : null, limpio = { em: null, mo: null, moOk: false, amt: '', desc: '', menu: '' };
+    const em = s.em ? movs.find((v) => v.id === s.em) : null, limpio = { em: null, mo: null, amt: '', desc: '', menu: '' };
     const save = () => { if (!amt) return; const v = { m: em ? em.m : m, type: s.type, cat: catId, sub: sub.id, desc: s.desc.trim(), amt, origen: ori.id }; set({ ...limpio, movs: em ? movs.map((x) => x === em ? { ...v, id: em.id, n: em.n } : x) : [...movs, v], tab: 'mes' }); };
     const tb = (t) => ({ minHeight: '52px', border: 0, padding: 0, background: 'transparent', font: 'inherit', fontSize: '13px', fontWeight: tab === t ? 700 : 500, color: tab === t ? '#0B5C63' : '#52666A', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px' });
 
+    // confirmaciones: se arman en el momento, con los datos del momento
+    const conf = s.conf, desc = (v) => (v.desc || subDe(v).name) + ', ' + fmt(v.amt) + (v.n ? '. Anotado el ' + cuandoFue(v.n) : '') + '. ';
+    const pregunta = () => {
+      if (!conf) return null;
+      const { k, id } = conf, borra = { doble: true, si: 'Borrar' };
+      if (k === 'mov') { const v = movs.find((x) => x.id === id); return v && { ...borra, t: '¿Borrar este movimiento?', d: desc(v) + (v.pid ? 'El pago vuelve a quedar pendiente.' : v.lid ? 'Te vuelve a deber ese monto.' : ''), hacer: () => ({ movs: movs.filter((x) => x.id !== id), mo: null }) }; }
+      if (k === 'pago') {
+        const p = pays.find((x) => x.id === id); if (!p) return null;
+        const que = p.name + (p.cuota && p.cuota !== '1/1' ? ', cuota ' + p.cuota : ''), falta = faltaDe(p);
+        if (falta) return { t: '¿Ya pagaste esto?', d: que + ': ' + fmt(falta) + '. Se anota como gasto de ' + MESES[m].toLowerCase() + '.', si: 'Sí, lo pagué', hacer: () => ({ movs: [...movs, { ...movDe(m, p), amt: falta }] }) };
+        const u = movs.filter((v) => v.pid === id).pop();
+        return { doble: true, si: 'Destildar', t: '¿Volver a dejarlo pendiente?', d: que + '. Se borra el pago de ' + fmt(u ? u.amt : 0) + (u && u.n ? ' anotado el ' + cuandoFue(u.n) : '') + '.', hacer: () => ({ movs: sinUltimo(id) }) };
+      }
+      if (k === 'parte') { const u = movs.filter((v) => v.pid === id).pop(); return u && { ...borra, t: '¿Borrar este pago?', d: desc(u), hacer: () => ({ movs: sinUltimo(id), pag: { ...pag, val: null } }) }; }
+      if (k === 'undo') return s.toast && { t: '¿Deshacer lo último?', d: s.toast.t + '. Se borra lo que se anotó.', si: 'Deshacer', hacer: () => ({ movs: movs.filter((v) => !s.toast.movs.some((x) => x.id === v.id)), toast: null }) };
+      if (k === 'deuda') return D.id && { ...borra, t: '¿Borrar esta deuda?', d: (D.name + ' ' + D.who).trim() + '. Los pagos que ya anotaste quedan en Movimientos.', hacer: () => ({ deudas: DS.filter((d) => d[7] !== D.id), deu: null }) };
+      return O.id && { ...borra, t: '¿Borrar ' + { fijo: 'este gasto fijo', ing: 'este ingreso', pres: 'este préstamo' }[O.t] + '?', d: O.name + '. ' + (O.t === 'pres' ? 'También se borran sus movimientos.' : 'Se quita de todos los meses.'), hacer: fBorrar };
+    };
+    const Q = pregunta(), puede = !!Q && (!Q.doble || conf.ok);
     const aviso = s.lleno ? 'No entra nada más y tu último cambio no se guardó.' : s.sinGuardar ? 'Tu último cambio todavía no se guardó. No cierres la app.' : s.viejo ? (s.falla || 'Todavía estoy trayendo tus datos. Probá de nuevo en un momento.') : '';
     return {
+      isConf: !!Q, cT: Q ? Q.t : '', cD: Q ? Q.d : '', cSi: Q ? Q.si : '', cDoble: !!Q && !!Q.doble, cOk: !!conf && conf.ok, cOff: !puede,
+      cMarca: () => set({ conf: { ...conf, ok: !conf.ok } }), cNo: () => set({ conf: null }),
+      // medio segundo de espera: un doble toque sin querer no confirma nada
+      cHacer: () => { if (puede && Date.now() - conf.at > 500) set({ ...Q.hacer(), conf: null }); },
+      cCaja: { width: '26px', height: '26px', flex: 'none', borderRadius: '8px', border: '2px solid ' + (conf && conf.ok ? '#B23C0A' : '#7F9194'), background: conf && conf.ok ? '#B23C0A' : '#FFFFFF', color: '#FFFFFF', display: 'grid', placeItems: 'center' },
+      cSiStyle: { flex: 1, minHeight: '52px', border: 0, borderRadius: '12px', font: 'inherit', fontWeight: 700, cursor: 'pointer', background: !puede ? '#D9E2E1' : Q.doble ? '#B23C0A' : '#0B5C63', color: puede ? '#FFFFFF' : '#4A5C60' },
       hasAviso: !!aviso, salir: () => this.pend.size ? super.setState({ sinGuardar: true }) : s.salirOk ? window.salir() : set({ salirOk: true }), salirLabel: s.salirOk ? 'Tocá de nuevo para salir' : 'Cerrar sesión', aviso, canRetry: !!s.falla && !s.sinGuardar, retry: () => this.conectar(),
       isMes: tab === 'mes', isPagos: tab === 'pagos' && !deu && !fo, isDeudas: tab === 'deudas' && !deu && !isPay && !fo, isAnual: tab === 'anual' && !fo, isCargar: tab === 'cargar' && !kind,
       showMonth: tab === 'mes' || (tab === 'pagos' && !deu && !fo), showTabs: tab !== 'cargar' && !deu && !isPay && !fo,
       ings: IS.map((x) => ({ name: x.name, total: fmt(sum(x.v)), meta: x.v[m] ? fmt(x.v[m]) + ' en ' + MESES[m].toLowerCase() : 'Nada en ' + MESES[m].toLowerCase(), aria: 'Editar ingreso ' + x.name, edit: () => abrir('ing', x) })), ingTotal: fmt(sum(ING)), newIng: () => abrir('ing'),
-      pres, noPres: !pres.length, presTotal: pres.length ? fmt(sum(pres.map((x) => x.l))) : '', newPres: () => set({ f: { t: 'pres', id: null, name: '', cat: gas[0].id, base: all(0), val: '', d: m }, toast: null, delOk: false }),
-      isForm: !!fo && !kind, fClose: () => set({ f: null, menu: '', delOk: false }), fTitle: O.t === 'cob' ? (fPres ? fPres.who + ' te devolvió plata' : '') : (O.id ? 'Editar ' : O.t === 'pres' ? 'Anotar ' : 'Nuevo ') + { fijo: 'gasto fijo', ing: 'ingreso', pres: 'préstamo' }[O.t],
+      pres, noPres: !pres.length, presTotal: pres.length ? fmt(sum(pres.map((x) => x.l))) : '', newPres: () => set({ f: { t: 'pres', id: null, name: '', cat: gas[0].id, base: all(0), val: '', d: m }, toast: null }),
+      isForm: !!fo && !kind, fClose: () => set({ f: null, menu: '' }), fTitle: O.t === 'cob' ? (fPres ? fPres.who + ' te devolvió plata' : '') : (O.id ? 'Editar ' : O.t === 'pres' ? 'Anotar ' : 'Nuevo ') + { fijo: 'gasto fijo', ing: 'ingreso', pres: 'préstamo' }[O.t],
       fHasName: O.t !== 'cob', fNameL: O.t === 'pres' ? '¿A quién le prestaste?' : '¿Qué es?', fNameP: { fijo: 'Ej.: Gimnasio', ing: 'Ej.: Alquiler de la cochera', pres: 'Ej.: Juan' }[O.t] || '', fName: O.name, setFName: (e) => setF({ name: e.target.value }),
       fHasCat: O.t === 'fijo', fDrop: [drop('fcat', 'Categoría', gas, fCat, (id) => ({ f: { ...O, cat: id } }))].map((x) => ({ ...x, edit: openEdit('cat') })),
       fValL: serie ? (O.id ? 'Nuevo monto por mes' : 'Monto por mes') : O.t === 'pres' ? '¿Cuánto le prestaste?' : '¿Cuánto te devolvió?', fValP: serie && O.id ? 'Sin cambios' : '$0', fVal: O.val === '' ? '' : fmt(fNum), setFVal: (e) => { const x = dig(e); setF({ val: O.t === 'cob' && x ? String(Math.min(fDebe, Number(x))) : x }); },
@@ -644,14 +683,14 @@ class Component extends DCLogic {
       fSum: serie ? 'Total del año: ' + fmt(sum(fV)) : O.t === 'cob' ? (fDebe - fNum ? 'Todavía te debe ' + fmt(fDebe - fNum) : 'Con esto queda saldado') : fDev ? 'Ya te devolvió ' + fmt(fDev) : fNum ? 'Te debe ' + fmt(fNum) : 'Completá a quién y cuánto',
       fNote: serie ? (fAlerta ? 'Con esto, ' + (ZF.min < Z.min ? 'a fin de ' + mesDe(ZF.mi).toLowerCase() + ' faltarían ' + fmt(-ZF.min) + '.' : lista(ZF.neg.map((i) => MESES[i].toLowerCase())) + (ZF.neg.length > 1 ? ' cerrarían' : ' cerraría') + ' en rojo.') : Z.neg.length && !ZF.neg.length ? 'Con esto ningún mes cierra en rojo.' : 'No deja más meses en rojo.') + (O.t === 'fijo' && O.id ? ' Si dejás de pagarlo, poné $0 desde ese mes.' : '')
         : O.t === 'pres' && fNum > 0 && fNum < fDev ? 'El préstamo no puede ser menor que lo que ya te devolvió.' : !fNum ? 'Acá vas a ver cómo cambia tu saldo.' : O.d < 0 ? 'No cambia tu saldo, porque fue antes de enero.' : 'Tu saldo de ' + MESES[O.d].toLowerCase() + ' pasa de ' + fmt(fSaldo) + ' a ' + fmt(fDespues) + '. No cuenta como ' + (O.t === 'cob' ? 'ingreso.' : 'gasto.'),
-      fCanDel: !!O.id && O.t !== 'cob', fDel: fBorrar, fDelLabel: s.delOk ? 'Tocá de nuevo para borrar' + (O.t === 'pres' ? ' también sus movimientos' : 'lo') : 'Borrar ' + ({ fijo: 'gasto fijo', ing: 'ingreso', pres: 'préstamo' }[O.t] || ''),
+      fCanDel: !!O.id && O.t !== 'cob', fDel: pedir('form'), fDelLabel: 'Borrar ' + ({ fijo: 'gasto fijo', ing: 'ingreso', pres: 'préstamo' }[O.t] || ''),
       fSave: fGuardar, fSaveLabel: !fOk ? 'Completá los datos para guardar' : O.t === 'cob' ? 'Anotar devolución' : O.id ? 'Guardar cambios' : 'Guardar', fSaveStyle: { width: '100%', height: '52px', border: 0, borderRadius: '12px', font: 'inherit', fontWeight: 700, cursor: 'pointer', background: fOk ? '#0B5C63' : '#D9E2E1', color: fOk ? '#FFFFFF' : '#4A5C60' },
       isPay, payClose: () => set({ pag: null }), payTitle: pd ? 'Pagar ' + (pd[0] + ' ' + pd[1]).trim() : '', payAmt: pTot ? fmt(pTot) : '', setPayAmt: (e) => setP({ val: Math.min(pMax, Number(e.target.value.replace(/\D/g, '').slice(0, 10))) }),
       payAmtStyle: { display: 'block', width: '100%', maxWidth: '290px', margin: '0 auto', boxSizing: 'border-box', border: 0, borderBottom: '2px solid #FFFFFF', borderRadius: 0, padding: '0 0 4px', background: 'transparent', color: '#FFFFFF', textAlign: 'center', fontFamily: 'inherit', fontSize: fmt(pTot).length <= 8 ? '56px' : '46px', fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.03em' },
       payWhich: !isPay ? '' : !usos.length ? 'Poné cuánto pagás' : pd[4] === 1 ? (media ? 'Una parte del total' : conParte ? 'Lo que faltaba' : 'Pago único')
         : !enteras.length ? 'Parte de la cuota ' + media.c.nro + ' de ' + pd[4]
         : (enteras.length === 1 ? (conParte ? 'Lo que faltaba de la cuota ' : 'Cuota ') + nros[0] : 'Cuotas ' + lista(nros.length > 4 ? [nros[0] + ' a ' + nros[nros.length - 1]] : nros)) + (media ? ' y parte de la ' + media.c.nro : '') + ' de ' + pd[4],
-      hasParte: conParte, parteText: !conParte ? '' : 'Ya pagaste ' + fmt(p0.amt - p0.falta) + (pd[4] === 1 ? '' : ' de la cuota ' + p0.nro), parteDel: () => set({ movs: sinUltimo(p0.id), pag: { ...pag, val: null } }),
+      hasParte: conParte, parteText: !conParte ? '' : 'Ya pagaste ' + fmt(p0.amt - p0.falta) + (pd[4] === 1 ? '' : ' de la cuota ' + p0.nro), parteDel: () => pedir('parte', p0.id)(),
       pkText: media ? (enteras.length ? enteras.length + ' y una parte' : 'Una parte') : enteras.length + ' de ' + pl.length + (pl.length === 1 ? ' pendiente' : ' pendientes'),
       pkDown: () => setP({ val: hasta(Math.max(1, media ? enteras.length : enteras.length - 1)) }), pkUp: () => setP({ val: hasta(Math.min(pl.length, enteras.length + 1)) }),
       payCanAll: pTot < pMax, payAll: () => setP({ val: pMax }), payAllLabel: 'Saldar todo: ' + fmt(pMax),
@@ -659,22 +698,22 @@ class Component extends DCLogic {
       pmText: MESES[pM] + ' 2027', pmDown: () => setP({ m: Math.max(0, pM - 1) }), pmUp: () => setP({ m: Math.min(11, pM + 1) }),
       payRest: pLeft ? 'Después te quedan ' + fmt(pLeft) : 'Con esto la dejás saldada', payBal: (media && pd[4] > 1 ? 'De la cuota ' + media.c.nro + ' faltan ' + fmt(media.c.falta - media.x) + '. ' : '') + 'Tu saldo de ' + pMes + ' pasa de ' + fmt(pBal) + ' a ' + fmt(pBal - pTot) + '.', payBoxStyle: { borderRadius: '20px', padding: '14px 18px', background: pBal - pTot < 0 ? '#FFE9C2' : '#D8EAE8' },
       paySave: () => { if (!pTot) return; const nuevos = usos.map((u) => { const v = movDe(pM, u.c); return { ...v, amt: u.x, cierra: u.cierra, desc: v.desc + (u.x < u.c.amt ? ' (parte)' : '') }; }); set({ movs: [...movs, ...nuevos], pag: null, toast: { t: 'Pagaste ' + fmt(pTot), movs: nuevos } }); },
-      hasToast: !!s.toast, toastText: s.toast ? s.toast.t : '', undo: () => set({ movs: movs.filter((v) => !s.toast.movs.some((x) => x.id === v.id)), toast: null }),
+      hasToast: !!s.toast, toastText: s.toast ? s.toast.t : '', undo: pedir('undo'),
       hasRed: Z.neg.length > 0, redTitle, redText, debtMax: fmt(maxC),
-      newDebt: () => set({ toast: null, deu: nueva, menu: '', delOk: false }), isDebtForm: !!deu && !kind, debtClose: () => set({ deu: null, menu: '' }), debtTitle: D.id ? 'Editar deuda' : 'Nueva deuda',
+      newDebt: () => set({ toast: null, deu: nueva, menu: '' }), isDebtForm: !!deu && !kind, debtClose: () => set({ deu: null, menu: '' }), debtTitle: D.id ? 'Editar deuda' : 'Nueva deuda',
       dName: D.name, setDName: (e) => setD({ name: e.target.value }), dWho: D.who, setDWho: (e) => setD({ who: e.target.value }), dVal: dVal ? fmt(dVal) : '', setDVal: (e) => setD({ val: e.target.value.replace(/\D/g, '').slice(0, 10) }),
       dN: D.n, dNDown: () => setD({ n: Math.max(1, D.n - 1) }), dNUp: () => setD({ n: Math.min(120, D.n + 1) }), dFirst: mesDe(D.f).slice(0, 3) + ' ' + anioDe(D.f), dFDown: () => setD({ f: Math.max(-60, D.f - 1) }), dFUp: () => setD({ f: Math.min(11, D.f + 1) }),
       debtDrop, debtSumStyle: { borderRadius: '20px', padding: '14px 18px', background: alerta || D.n <= antes ? '#FFE9C2' : '#D8EAE8' },
       debtSum: D.n <= antes ? 'Revisá las fechas' : dVal ? 'Total ' + fmt(dVal * D.n) + (D.n > 1 ? ', hasta ' + mesDe(fin).toLowerCase() + ' de ' + anioDe(fin) : ', en ' + mesDe(D.f).toLowerCase()) : 'Completá qué es y cuánto pagás',
       debtNote: D.n <= antes ? 'Con esa primera cuota, la deuda ya estaría terminada antes de enero de 2027.' : (antes ? (antes > 1 ? 'Las ' + antes + ' cuotas anteriores' : 'La cuota anterior') + ' a enero de 2027 cuenta' + (antes > 1 ? 'n' : '') + ' como pagada' + (antes > 1 ? 's' : '') + '. ' : '') + (!dOk ? 'Acá vas a ver el total y si algún mes queda corto.' : alerta ? 'Con esto, ' + (ZD.min < Z.min ? 'a fin de ' + mesDe(ZD.mi).toLowerCase() + ' faltarían ' + fmt(-ZD.min) + '.' : lista(ZD.neg.map((i) => MESES[i].toLowerCase())) + (ZD.neg.length > 1 ? ' cerrarían' : ' cerraría') + ' en rojo.') : 'No deja más meses en rojo.'),
-      debtCanDel: !!D.id, debtDelLabel: s.delOk ? 'Tocá de nuevo para borrarla' : 'Borrar deuda', debtDel: () => s.delOk ? set({ deudas: DS.filter((d) => d[7] !== D.id), deu: null, delOk: false }) : set({ delOk: true }),
+      debtCanDel: !!D.id, debtDelLabel: 'Borrar deuda', debtDel: pedir('deuda'),
       debtSave: () => { if (!dOk) return; const vieja = DS.find((d) => d[7] === D.id), corre = vieja ? D.f - vieja[5] : 0; set({ deudas: conD, deu: null, menu: '', movs: !corre ? movs : movs.map((v) => { const x = /^(-?\d+)d(.*)$/.exec(v.pid || ''); return x && x[2] === D.id ? { ...v, pid: (Number(x[1]) + corre) + 'd' + x[2] } : v; }) }); }, debtSaveLabel: dOk ? (D.id ? 'Guardar cambios' : 'Agregar deuda') : 'Completá los datos para guardar', debtSaveStyle: { width: '100%', height: '52px', border: 0, borderRadius: '12px', font: 'inherit', fontWeight: 700, cursor: 'pointer', background: dOk ? '#0B5C63' : '#D9E2E1', color: dOk ? '#FFFFFF' : '#4A5C60' },
       goMes: go('mes'), goPagos: go('pagos'), goDeudas: go('deudas'), goAnual: go('anual'), goCargar: () => set({ ...(s.em ? limpio : {}), tab: 'cargar', toast: null }), close: () => set({ ...(s.em ? limpio : {}), menu: '', tab: 'mes' }), cargarTitle: em ? 'Editar movimiento' : 'Nuevo movimiento',
       tMes: tb('mes'), tPagos: tb('pagos'), tDeudas: tb('deudas'), tAnual: tb('anual'),
       monthName: MESES[m], prev: () => set({ m: (m + 11) % 12 }), next: () => set({ m: (m + 1) % 12 }),
       saldo, saldoStyle: { fontSize: (saldo.length <= 8 ? 68 : saldo.length <= 10 ? 56 : 46) + 'px', fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.03em' }, ingPlan: fmt(ING[m]), plan, totals, cats, hasEmpty: empty.length > 0, emptyCats: empty.join(', '),
-      noMovs: mine.length === 0, movs: mine.slice().reverse().map((v) => ({ open: s.mo === v.id, toggle: () => set({ mo: s.mo === v.id ? null : v.id, moOk: false }), canEdit: !v.pid && !v.lid, canDel: !(v.lid && v.dir === -1), nota: v.pid ? 'Es un pago: si lo borrás, vuelve a quedar pendiente.' : v.lid ? (v.dir === -1 ? 'Se cambia desde Deudas, en Préstamos que diste.' : 'Si la borrás, te vuelve a deber ese monto.') : '', hasNota: !!(v.pid || v.lid),
-        edit: () => set({ em: v.id, type: v.type, cat: v.cat, sub: v.sub, origen: v.origen, amt: String(v.amt), desc: v.desc || '', menu: '', tab: 'cargar', toast: null }), del: () => s.moOk ? set({ movs: movs.filter((x) => x.id !== v.id), mo: null, moOk: false }) : set({ moOk: true }), delLabel: s.moOk ? 'Tocá de nuevo' : 'Borrar',
+      noMovs: mine.length === 0, movs: mine.slice().reverse().map((v) => ({ fecha: cuandoFue(v.n), open: s.mo === v.id, toggle: () => set({ mo: s.mo === v.id ? null : v.id }), canEdit: !v.pid && !v.lid, canDel: !(v.lid && v.dir === -1), nota: v.pid ? 'Es un pago: si lo borrás, vuelve a quedar pendiente.' : v.lid ? (v.dir === -1 ? 'Se cambia desde Deudas, en Préstamos que diste.' : 'Si la borrás, te vuelve a deber ese monto.') : '', hasNota: !!(v.pid || v.lid),
+        edit: () => set({ em: v.id, type: v.type, cat: v.cat, sub: v.sub, origen: v.origen, amt: String(v.amt), desc: v.desc || '', menu: '', tab: 'cargar', toast: null }), del: pedir('mov', v.id), delLabel: 'Borrar',
         path: pathDe(v.cat), ico: icoDe(v.cat), desc: v.desc || subDe(v).name, meta: nom(v.cat) + ' · ' + (OR.find((o) => o.id === v.origen) || OR[0]).name, amt: (eff(v) > 0 ? '+' : '') + fmt(eff(v)), style: { fontWeight: 600, whiteSpace: 'nowrap', color: eff(v) > 0 ? '#0B7A5B' : '#12262A' } })),
       payLeft: fmt(payTotal - payDone), payDone: fmt(payDone), payTotal: fmt(payTotal), payGroups, payBar: { height: '10px', borderRadius: '5px', background: '#F2B632', width: Math.min(100, payDone / (payTotal || 1) * 100) + '%' },
       debtLeft: fmt(sum(debts.map((d) => d.l))), debts, debtBars,
