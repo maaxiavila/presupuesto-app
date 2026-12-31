@@ -72,11 +72,12 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 </div>
 <div style="display: flex; flex-direction: column; gap: 16px">
 <sc-for list="{{ cats }}" as="c">
-<div style="display: flex; gap: 12px; align-items: center"><span style="{{ c.ico }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ c.path }}"></path></svg></span>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px"><div style="display: flex; justify-content: space-between; gap: 12px"><span style="font-weight: 600">{{ c.name }}</span><span style="{{ c.leftStyle }}">{{ c.left }}</span></div><div style="height: 6px; border-radius: 3px; background: #E4EAE9; overflow: hidden"><div style="{{ c.bar }}"></div></div><div style="font-size: 13px; color: #52666A">Gastaste {{ c.real }} de {{ c.plan }}</div></div></div>
+<button type="button" onClick="{{ c.tope }}" style="width: 100%; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; gap: 12px; align-items: center"><span style="{{ c.ico }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ c.path }}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between; gap: 12px"><span style="font-weight: 600">{{ c.name }}</span><span style="{{ c.leftStyle }}">{{ c.left }}</span></span><span style="display: block; height: 6px; border-radius: 3px; background: #E4EAE9; overflow: hidden"><span style="{{ c.bar }}"></span></span><span style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #52666A"><span>{{ c.meta }}</span><span style="flex: none; font-weight: 600; color: #0B5C63">{{ c.accion }}</span></span></span></button>
 </sc-for>
 </div>
 <sc-if value="{{ hasEmpty }}"><div style="font-size: 14px; color: #52666A">Sin presupuesto cargado: {{ emptyCats }}.</div></sc-if>
+<sc-if value="{{ canTope }}"><button type="button" onClick="{{ newTope }}" style="min-height: 48px; margin: -8px 0 -10px; border: 0; padding: 0; background: transparent; font: inherit; font-weight: 600; color: #0B5C63; cursor: pointer; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>Ponerle tope a una categoría</button></sc-if>
 </div>
 
 <sc-if value="{{ hasNext }}">
@@ -339,7 +340,7 @@ const Grupo = (p) => p.children;
 const pantalla = [...document.getElementById('app-tpl').content.children].map(compilar);
 
 // ---- guardado: cada movimiento es un documento; cada lista, otro ----
-const LISTAS = ['fijos', 'ings', 'deudas', 'pres', 'cats', 'origs'];
+const LISTAS = ['fijos', 'ings', 'deudas', 'pres', 'topes', 'cats', 'origs'];
 const aDoc = (k, l) => ({ lista: k === 'deudas' ? l.map((fila) => ({ fila })) : l });
 const deDoc = (k, d) => { const l = JSON.parse(JSON.stringify(d.lista || [])); return k === 'deudas' ? l.map((x) => x.fila) : l; };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -497,7 +498,9 @@ const pagosG = (DS, m, FS = FIJOS) => {
   const c = DS.filter((d) => m >= d[5] && m < d[5] + d[4]).map((d) => ({ id: m + 'd' + d[7], name: (d[0] + ' ' + d[1]).trim(), cat: d[2], amt: cent(d[3]), who: d[1], cuota: (m - d[5] + 1) + '/' + d[4] }));
   return [f, c];
 };
-const planG = (DS, m, FS, IS) => { const [f, c] = pagosG(DS, m, FS), I = sum(IS.map((x) => x.v[m])); const F = sum(f.map((x) => x.amt)), C = sum(c.map((x) => x.amt)); return { F, C, R: cent(I - F - C) }; };
+// el tope es el total de la categoría: lo que queda para gastar es el tope menos sus gastos fijos y cuotas
+const libreG = (TS, pays, m) => TS.map((x) => ({ cat: x.id, amt: Math.max(0, cent((x.v[m] || 0) - sum(pays.filter((p) => p.cat === x.id).map((p) => p.amt)))) })).filter((x) => x.amt > 0);
+const planG = (DS, m, FS, IS, TS) => { const [f, c] = pagosG(DS, m, FS), I = sum(IS.map((x) => x.v[m])); const F = sum(f.map((x) => x.amt)), C = sum(c.map((x) => x.amt)), V = sum(libreG(TS, [...f, ...c], m).map((x) => x.amt)); return { F, C, V, R: cent(I - F - C - V) }; };
 const mesDe = (i) => MESES[((i % 12) + 12) % 12], anioDe = (i) => 2027 + Math.floor(i / 12);
 const lista = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
 const movDe = (m, p) => ({ m, type: 'Gasto', cat: p.cat, sub: p.name, desc: p.name + (p.cuota && p.cuota !== '1/1' ? ' ' + p.cuota : ''), amt: p.amt, pid: p.id, cierra: true, origen: p.cuota ? 'Cuota' : 'Mes actual' });
@@ -515,8 +518,8 @@ class Component extends DCLogic {
     const subDe = (v) => cOf(v.cat).subs.find((x) => x.id === v.sub) || { name: nom(v.cat), dir: 1 };
     const eff = (v) => v.lid ? v.amt * v.dir : v.type === 'Ingreso' ? v.amt : v.type === 'Movim' ? v.amt * subDe(v).dir : -v.amt;
     const saldo = fmt(sum(movs.filter((v) => v.m <= m).map(eff)));
-    const DS = s.deudas ?? DEUDAS, FS = s.fijos ?? FIJOS, IS = s.ings ?? INGS, PS = s.pres ?? [], ING = MESES.map((_, i) => sum(IS.map((x) => x.v[i])));
-    const pagosDe = (i) => pagosG(DS, i, FS), planDe = (i) => planG(DS, i, FS, IS);
+    const DS = s.deudas ?? DEUDAS, FS = s.fijos ?? FIJOS, IS = s.ings ?? INGS, PS = s.pres ?? [], TS = s.topes ?? [], ING = MESES.map((_, i) => sum(IS.map((x) => x.v[i])));
+    const pagosDe = (i) => pagosG(DS, i, FS), planDe = (i) => planG(DS, i, FS, IS, TS);
     const mine = movs.filter((v) => v.m === m);
     const real = (t) => sum(mine.filter((v) => v.type === t).map((v) => v.amt));
     const P = planDe(m), [fij, cuo] = pagosDe(m), pays = [...fij, ...cuo];
@@ -526,20 +529,24 @@ class Component extends DCLogic {
     const isPaid = (p) => faltaDe(p) === 0;
     const sinUltimo = (id) => { const i = movs.map((v) => v.pid).lastIndexOf(id); return movs.filter((_, k) => k !== i); };
 
-    const plan = [['Gastos fijos', P.F, '#0B5C63'], ['Cuotas', P.C, '#D96F32'], [P.R < 0 ? 'Faltan' : 'Queda libre', Math.abs(P.R), P.R < 0 ? '#B23C0A' : '#9CCBC7']]
-      .map(([label, v, c], i) => ({ label, value: fmt(v), dot: { width: '12px', height: '12px', borderRadius: '3px', marginTop: '4px', flex: 'none', background: c }, bar: { flex: (i === 2 && P.R < 0 ? 0 : v) + ' 1 0', background: c, borderRadius: '3px', display: v === 0 || (i === 2 && P.R < 0) ? 'none' : 'block' } }));
-    const totals = [['Ingresos','Ingreso'], ['Gastos','Gasto'], ['Ahorro','Ahorro']].map(([label, t]) => ({ label, real: fmt(real(t)), path: ICO[label], st: { fontSize: fmt(real(t)).length <= 11 ? '15px' : '13px', fontWeight: 600 } }));
+    const plan = [['Gastos fijos', P.F, '#0B5C63'], ['Cuotas', P.C, '#D96F32'], ['Gastos variables', P.V, '#F2B632'], [P.R < 0 ? 'Faltan' : 'Queda libre', Math.abs(P.R), P.R < 0 ? '#B23C0A' : '#9CCBC7']]
+      .map(([label, v, c], i) => ({ label, value: fmt(v), dot: { width: '12px', height: '12px', borderRadius: '3px', marginTop: '4px', flex: 'none', background: c }, bar: { flex: (i === 3 && P.R < 0 ? 0 : v) + ' 1 0', background: c, borderRadius: '3px', display: v === 0 || (i === 3 && P.R < 0) ? 'none' : 'block' } }));
+    const totals = [['Ingresos','Ingreso'], ['Gastos','Gasto'], ['Ahorro','Ahorro']].map(([label, t]) => ({ label, real: fmt(real(t)), path: ICO[label], st: { fontSize: ['Ingreso','Gasto','Ahorro'].every((x) => fmt(real(x)).length <= 11) ? '15px' : '13px', fontWeight: 600 } }));
 
-    const catRows = gas.map((c) => c.id).map((n) => ({ n, p: sum(pays.filter((x) => x.cat === n).map((x) => x.amt)), r: sum(mine.filter((v) => v.type === 'Gasto' && v.cat === n).map((v) => v.amt)) }));
-    const cats = catRows.filter((c) => c.p || c.r).sort((a, b) => b.p - a.p).map((c) => {
-      const over = c.r > c.p;
-      return { name: nom(c.n), path: pathDe(c.n), ico: icoDe(c.n), plan: fmt(c.p), real: fmt(c.r), left: over ? 'Te pasaste ' + fmt(c.r - c.p) : fmt(c.p - c.r), leftStyle: { fontWeight: 600, color: over ? '#B23C0A' : '#12262A' }, bar: { height: '6px', borderRadius: '3px', width: Math.min(100, c.p ? c.r / c.p * 100 : 100) + '%', background: over ? '#B23C0A' : cOf(c.n).color } };
+    const catRows = gas.map(({ id: n }) => {
+      const x = TS.find((y) => y.id === n), t = x ? x.v[m] || 0 : 0;
+      return { n, x, t, p: Math.max(t, sum(pays.filter((y) => y.cat === n).map((y) => y.amt))), r: sum(mine.filter((v) => v.type === 'Gasto' && v.cat === n).map((v) => v.amt)) };
+    });
+    const cats = catRows.filter((c) => c.p || c.r || c.x).sort((a, b) => b.p - a.p || b.r - a.r).map((c) => {
+      // sin tope no hay de qué pasarse
+      const over = c.t > 0 && c.r > c.p, libre = !c.t && c.r > c.p;
+      return { name: nom(c.n), path: pathDe(c.n), ico: icoDe(c.n), meta: 'Gastaste ' + fmt(c.r) + (libre || !c.p ? '' : ' de ' + fmt(c.p)), accion: c.t ? 'Editar' : 'Poner tope', tope: () => abrirTope(c.n), left: over ? 'Te pasaste ' + fmt(c.r - c.p) : libre || !c.p ? 'Sin tope' : fmt(c.p - c.r), leftStyle: { fontWeight: 600, color: over ? '#B23C0A' : libre || !c.p ? '#52666A' : '#12262A' }, bar: { display: 'block', height: '6px', borderRadius: '3px', width: (libre || !c.p ? 0 : Math.min(100, c.r / c.p * 100)) + '%', background: over ? '#B23C0A' : cOf(c.n).color } };
     });
     const view = s.view ?? ('p'), dt = sum(catRows.map((c) => c[view])), CIR = 2 * Math.PI * 86;
     let acc = 0;
     const donut = catRows.filter((c) => c[view] > 0).sort((a, b) => b[view] - a[view]).map((c) => { const L = c[view] / dt * CIR, g = L > 8 ? 2.5 : 0, o = { c: cOf(c.n).color, dash: Math.max(1, L - g) + ' ' + CIR, off: -acc }; acc += L; return o; });
     const views = [['p', 'Plan'], ['r', 'Gastado']].map(([id, l]) => ({ l, on: view === id, pick: () => set({ view: id }), st: { minHeight: '38px', border: 0, padding: '0 14px', borderRadius: '10px', font: 'inherit', fontSize: '14px', fontWeight: view === id ? 700 : 500, color: '#12262A', cursor: 'pointer', background: view === id ? '#FFFFFF' : 'transparent' } }));
-    const empty = catRows.filter((c) => !c.p && !c.r).map((c) => nom(c.n));
+    const empty = catRows.filter((c) => !c.p && !c.r && !c.x).map((c) => nom(c.n));
 
     const payDone = sum(pays.map((p) => parcDe(p.id))), payTotal = payDone + sum(pays.map(faltaDe));
     const pedir = (k, id) => () => set({ conf: { k, id, at: Date.now(), ok: false } });
@@ -549,6 +556,8 @@ class Component extends DCLogic {
       toggle: pedir('pago', p.id) }; };
     // en modo edición, tocar un gasto fijo lo abre en vez de marcarlo como pagado
     const abrir = (t, x) => set({ f: { t, id: x ? x.id : null, name: x ? x.name : '', cat: x && x.cat ? x.cat : gas[0].id, base: x ? x.v : all(0), val: '', d: m }, menu: '', toast: null });
+    const sinTope = gas.filter((c) => !TS.some((x) => x.id === c.id));
+    const abrirTope = (id) => { const x = TS.find((y) => y.id === id); set({ f: { t: 'tope', id: x ? id : null, name: id ? nom(id) : '', cat: id || sinTope[0].id, elegida: !!id, base: x ? x.v : all(0), val: '', d: m }, menu: '', toast: null }); };
     const rowE = (x) => ({ name: x.name, path: pathDe(x.cat), ico: icoDe(x.cat), meta: nom(x.cat) + (x.v[m] ? '' : ' · Este mes no se paga'), amt: fmt(x.v[m]), amtStyle: { fontWeight: 600 }, paid: false, marca: false, abre: true, check: {}, toggle: () => abrir('fijo', x) });
     const fe = !!s.fijEdit;
     const payGroups = [
@@ -591,7 +600,7 @@ class Component extends DCLogic {
     const items = kind === 'cat' ? gas : kind === 'sub' ? cat.subs : OR;
     const write = (list) => kind === 'cat' ? { cats: [...list, ...CS.filter((c) => FIJAS.includes(c.id))] } : kind === 'sub' ? { cats: CS.map((c) => c.id === catId ? { ...c, subs: list } : c) } : { origs: list };
     const patch = (id, o) => set(write(items.map((x) => x.id === id ? { ...x, ...o } : x)));
-    const conPagos = new Set([...FS.map((x) => x.cat), ...DS.map((d) => d[2])]);
+    const conPagos = new Set([...FS.map((x) => x.cat), ...DS.map((d) => d[2]), ...TS.map((x) => x.id)]);
     const enUso = (id) => kind === 'cat' ? conPagos.has(id) || movs.some((v) => v.cat === id) : kind === 'sub' ? ['Préstamo dado','Devolución recibida'].includes(id) || movs.some((v) => v.cat === catId && v.sub === id) : ['Mes actual','Cuota'].includes(id) || movs.some((v) => v.origen === id);
     const editRows = !kind ? [] : items.map((x) => ({ name: x.name, aria: 'Nombre de ' + x.name, rename: (e) => patch(x.id, { name: e.target.value }), fix: () => { if (!x.name.trim()) patch(x.id, { name: x.base || x.id }); },
       hasIcon: kind === 'cat', hasDir: kind === 'sub' && s.type === 'Movim', dir: x.dir === -1 ? 'Resta' : 'Suma', flip: () => patch(x.id, { dir: -x.dir }),
@@ -601,8 +610,8 @@ class Component extends DCLogic {
       icons: s.icoDe !== x.id ? [] : ICONOS.map((k) => ({ aria: 'Ícono ' + k, on: x.ico === k, path: ICO[k], pick: () => patch(x.id, { ico: k }), st: { height: '44px', border: 0, padding: 0, borderRadius: '12px', cursor: 'pointer', display: 'grid', placeItems: 'center', background: x.ico === k ? x.color : 'transparent', color: x.ico === k ? '#FFFFFF' : '#12262A' } })),
       colors: s.icoDe !== x.id ? [] : COLORES.map((k, i) => ({ aria: 'Color ' + (i + 1), on: x.color === k, pick: () => patch(x.id, { color: k }), st: { width: '28px', height: '28px', borderRadius: '50%', background: k, boxShadow: x.color === k ? '0 0 0 3px #FFFFFF, 0 0 0 5px #12262A' : 'none' } })) }));
     // meses en rojo y saldo acumulado más bajo del año
-    const rojo = (list, F2 = FS, I2 = IS) => { const R = MESES.map((_, i) => planG(list, i, F2, I2).R); let ac = 0, min = 0, mi = 0; R.forEach((x, i) => { ac = cent(ac + x); if (ac < min) { min = ac; mi = i; } }); return { R, neg: MESES.map((_, i) => i).filter((i) => R[i] < 0), min, mi }; };
-    const Z = rojo(DS), peor = Z.neg.length ? Z.neg.reduce((a, b) => Z.R[b] < Z.R[a] ? b : a) : 0, gorda = pagosDe(peor).flat().sort((a, b) => b.amt - a.amt)[0];
+    const rojo = (list, F2 = FS, I2 = IS, T2 = TS) => { const R = MESES.map((_, i) => planG(list, i, F2, I2, T2).R); let ac = 0, min = 0, mi = 0; R.forEach((x, i) => { ac = cent(ac + x); if (ac < min) { min = ac; mi = i; } }); return { R, neg: MESES.map((_, i) => i).filter((i) => R[i] < 0), min, mi }; };
+    const Z = rojo(DS), peor = Z.neg.length ? Z.neg.reduce((a, b) => Z.R[b] < Z.R[a] ? b : a) : 0, gorda = [...pagosDe(peor).flat(), ...libreG(TS, pagosDe(peor).flat(), peor).map((x) => ({ name: nom(x.cat), amt: x.amt }))].sort((a, b) => b.amt - a.amt)[0];
     const redTitle = Z.neg.length ? lista(Z.neg.map((i, k) => k ? MESES[i].toLowerCase() : MESES[i])) + (Z.neg.length > 1 ? ' cierran' : ' cierra') + ' en rojo' : '';
     const redText = (gorda ? 'Lo que más pesa es ' + gorda.name + ': ' + fmt(gorda.amt) + ' por mes. ' : '') + (Z.min < 0 ? 'Aun usando lo que sobra de otros meses, a fin de ' + mesDe(Z.mi).toLowerCase() + ' faltan ' + fmt(-Z.min) + '.' : 'Se cubre con lo que sobra de los meses anteriores.');
     // alta y edición de deudas
@@ -617,11 +626,12 @@ class Component extends DCLogic {
     const devuelto = (id) => sum(movs.filter((v) => v.lid === id && v.dir === 1).map((v) => v.amt));
     const fIni = () => { const [t, id] = (this.props.form || '').split(':'); if (!t) return null; const x = (t === 'fijo' ? FS : IS).find((y) => y.id === id); return { t, id: x ? x.id : null, name: x ? x.name : '', cat: x && x.cat ? x.cat : gas[0].id, base: x ? x.v : all(0), val: '', d: m }; };
     const fo = s.f === undefined ? fIni() : s.f, O = fo || { t: 'fijo', id: null, name: '', cat: gas[0].id, base: all(0), val: '', d: 0 };
-    const setF = (o) => set({ f: { ...O, ...o } }), serie = O.t === 'fijo' || O.t === 'ing', fNum = Number(O.val || 0), dig = (e) => leerMonto(e.target.value);
+    const setF = (o) => set({ f: { ...O, ...o } }), esTope = O.t === 'tope', serie = O.t === 'fijo' || O.t === 'ing' || esTope, fNum = Number(O.val || 0), dig = (e) => leerMonto(e.target.value);
     const fV = O.val === '' ? O.base : O.base.map((x, i) => i >= O.d ? fNum : x), fCat = by(O.cat) || gas[0], fPres = PS.find((x) => x.id === O.id), fDev = fPres ? devuelto(fPres.id) : 0, fDebe = fPres ? cent(fPres.amt - fDev) : 0;
     const fNom = O.name.trim(), cambiar = (L, x) => O.id ? L.map((y) => y.id === O.id ? { ...y, ...x } : y) : [...L, { id: 'n' + Date.now(), ...x }];
-    const fOk = serie ? !!fNom && (!!O.id || sum(fV) > 0) : O.t === 'pres' ? !!fNom && fNum > 0 && fNum >= fDev : fNum > 0;
-    const FS2 = O.t === 'fijo' ? cambiar(FS, { name: fNom, cat: fCat.id, v: fV }) : FS, IS2 = O.t === 'ing' ? cambiar(IS, { name: fNom, v: fV }) : IS, ZF = serie ? rojo(DS, FS2, IS2) : Z;
+    const fOk = serie ? (esTope || !!fNom) && (!!O.id || sum(fV) > 0) : O.t === 'pres' ? !!fNom && fNum > 0 && fNum >= fDev : fNum > 0;
+    const FS2 = O.t === 'fijo' ? cambiar(FS, { name: fNom, cat: fCat.id, v: fV }) : FS, IS2 = O.t === 'ing' ? cambiar(IS, { name: fNom, v: fV }) : IS, TS2 = esTope ? cambiar(TS, { id: fCat.id, v: fV }).filter((x) => sum(x.v) > 0) : TS, ZF = serie ? rojo(DS, FS2, IS2, TS2) : Z;
+    const fFijo = esTope ? sum(pagosDe(O.d).flat().filter((p) => p.cat === fCat.id).map((p) => p.amt)) : 0, fCorto = fV[O.d] > 0 && fV[O.d] < fFijo;
     const fAlerta = ZF.min < Z.min || ZF.neg.length > Z.neg.length, cuando = (i) => i < 0 ? 'Antes de 2027' : MESES[i] + ' 2027';
     const fSaldo = sum(movs.filter((v) => v.m <= O.d && !(O.t === 'pres' && v.lid && v.lid === O.id && v.dir === -1)).map(eff)), fDespues = fSaldo + (O.t === 'cob' ? fNum : -fNum);
     const movP = (id, who, amt, mes, dir) => ({ m: mes, type: 'Movim', cat: 'Movimientos', sub: dir === 1 ? 'Devolución recibida' : 'Préstamo dado', desc: (dir === 1 ? 'Devolución de ' : 'Préstamo a ') + who, amt, origen: 'Mes actual', lid: id, dir });
@@ -629,13 +639,14 @@ class Component extends DCLogic {
       if (!fOk) return;
       const fin = { f: null, menu: '' };
       if (O.t === 'fijo') return set({ ...fin, fijos: FS2 });
+      if (esTope) return set({ ...fin, topes: TS2 });
       if (O.t === 'ing') { const c = by('Ingresos'); return set({ ...fin, ings: IS2, ...(!O.id && !c.subs.some((x) => x.name.toLowerCase() === fNom.toLowerCase()) ? { cats: CS.map((x) => x === c ? { ...c, subs: [...c.subs, { id: fNom, name: fNom, dir: 1 }] } : x) } : {}) }); }
       if (O.t === 'cob') { const v = movP(fPres.id, fPres.who, fNum, O.d, 1); return set({ ...fin, movs: [...movs, v], toast: { t: fPres.who + ' te devolvió ' + fmt(fNum), movs: [v] } }); }
       const id = O.id || 'n' + Date.now(), x = { id, who: fNom, amt: fNum, m: O.d };
       const otros = movs.filter((v) => !(v.lid === id && v.dir === -1)).map((v) => v.lid === id ? { ...v, desc: 'Devolución de ' + fNom } : v);
       set({ ...fin, pres: O.id ? PS.map((y) => y.id === id ? x : y) : [...PS, x], movs: O.d < 0 ? otros : [...otros, movP(id, fNom, fNum, O.d, -1)] });
     };
-    const fBorrar = () => ({ f: null, ...(O.t === 'fijo' ? { fijos: FS.filter((x) => x.id !== O.id) } : O.t === 'ing' ? { ings: IS.filter((x) => x.id !== O.id) } : { pres: PS.filter((x) => x.id !== O.id), movs: movs.filter((v) => v.lid !== O.id) }) });
+    const fBorrar = () => ({ f: null, ...(O.t === 'fijo' ? { fijos: FS.filter((x) => x.id !== O.id) } : esTope ? { topes: TS.filter((x) => x.id !== O.id) } : O.t === 'ing' ? { ings: IS.filter((x) => x.id !== O.id) } : { pres: PS.filter((x) => x.id !== O.id), movs: movs.filter((v) => v.lid !== O.id) }) });
     const pres = PS.map((x) => { const dv = devuelto(x.id), left = cent(x.amt - dv); return { l: left, who: x.who, left: fmt(left), estado: left ? 'te debe' : 'saldado', meta: 'Le prestaste ' + fmt(x.amt) + (x.m < 0 ? ' antes de 2027' : ' en ' + MESES[x.m].toLowerCase()) + (dv && left ? ' · Te devolvió ' + fmt(dv) : ''), canCob: left > 0,
       cobAria: 'Anotar devolución de ' + x.who, cob: () => set({ f: { t: 'cob', id: x.id, name: '', cat: gas[0].id, base: all(0), val: aTexto(left), d: Math.max(m, x.m) }, toast: null }),
       editAria: 'Editar préstamo a ' + x.who, edit: () => set({ f: { t: 'pres', id: x.id, name: x.who, cat: gas[0].id, base: all(0), val: aTexto(x.amt), d: x.m }, toast: null }) }; });
@@ -669,7 +680,7 @@ class Component extends DCLogic {
       if (k === 'parte') { const u = movs.filter((v) => v.pid === id).pop(); return u && { ...borra, t: '¿Borrar este pago?', d: desc(u), hacer: () => ({ movs: sinUltimo(id), pag: { ...pag, val: null } }) }; }
       if (k === 'undo') return s.toast && { t: '¿Deshacer lo último?', d: s.toast.t + '. Se borra lo que se anotó.', si: 'Deshacer', hacer: () => ({ movs: movs.filter((v) => !s.toast.movs.some((x) => x.id === v.id)), toast: null }) };
       if (k === 'deuda') return D.id && { ...borra, t: '¿Borrar esta deuda?', d: (D.name + ' ' + D.who).trim() + '. Los pagos que ya anotaste quedan en Movimientos.', hacer: () => ({ deudas: DS.filter((d) => d[7] !== D.id), deu: null }) };
-      return O.id && { ...borra, t: '¿Borrar ' + { fijo: 'este gasto fijo', ing: 'este ingreso', pres: 'este préstamo' }[O.t] + '?', d: O.name + '. ' + (O.t === 'pres' ? 'También se borran sus movimientos.' : 'Se quita de todos los meses.'), hacer: fBorrar };
+      return O.id && { ...borra, t: '¿Borrar ' + { fijo: 'este gasto fijo', ing: 'este ingreso', pres: 'este préstamo', tope: 'este tope' }[O.t] + '?', d: O.name + '. ' + (O.t === 'pres' ? 'También se borran sus movimientos.' : 'Se quita de todos los meses.'), hacer: fBorrar };
     };
     const Q = pregunta(), puede = !!Q && (!Q.doble || conf.ok);
     const aviso = s.lleno ? 'No entra nada más y tu último cambio no se guardó.' : s.sinGuardar ? 'Tu último cambio todavía no se guardó. No cierres la app.' : s.viejo ? (s.falla || 'Todavía estoy trayendo tus datos. Probá de nuevo en un momento.') : '';
@@ -681,21 +692,21 @@ class Component extends DCLogic {
       cCaja: { width: '26px', height: '26px', flex: 'none', borderRadius: '8px', border: '2px solid ' + (conf && conf.ok ? '#B23C0A' : '#7F9194'), background: conf && conf.ok ? '#B23C0A' : '#FFFFFF', color: '#FFFFFF', display: 'grid', placeItems: 'center' },
       cSiStyle: { flex: 1, minHeight: '52px', border: 0, borderRadius: '12px', font: 'inherit', fontWeight: 700, cursor: 'pointer', background: !puede ? '#D9E2E1' : Q.doble ? '#B23C0A' : '#0B5C63', color: puede ? '#FFFFFF' : '#4A5C60' },
       hasAviso: !!aviso, salir: () => this.pend.size ? super.setState({ sinGuardar: true }) : s.salirOk ? window.salir() : set({ salirOk: true }), salirLabel: s.salirOk ? 'Tocá de nuevo para salir' : 'Cerrar sesión', aviso, canRetry: !!s.falla && !s.sinGuardar, retry: () => this.conectar(),
-      isMes: tab === 'mes', isPagos: tab === 'pagos' && !deu && !fo, isDeudas: tab === 'deudas' && !deu && !isPay && !fo, isAnual: tab === 'anual' && !fo, isCargar: tab === 'cargar' && !kind,
-      showMonth: tab === 'mes' || (tab === 'pagos' && !deu && !fo), showTabs: tab !== 'cargar' && !deu && !isPay && !fo,
+      isMes: tab === 'mes' && !fo, isPagos: tab === 'pagos' && !deu && !fo, isDeudas: tab === 'deudas' && !deu && !isPay && !fo, isAnual: tab === 'anual' && !fo, isCargar: tab === 'cargar' && !kind,
+      showMonth: (tab === 'mes' && !fo) || (tab === 'pagos' && !deu && !fo), showTabs: tab !== 'cargar' && !deu && !isPay && !fo,
       ings: IS.map((x) => ({ name: x.name, total: fmt(sum(x.v)), meta: x.v[m] ? fmt(x.v[m]) + ' en ' + MESES[m].toLowerCase() : 'Nada en ' + MESES[m].toLowerCase(), aria: 'Editar ingreso ' + x.name, edit: () => abrir('ing', x) })), ingTotal: fmt(sum(ING)), newIng: () => abrir('ing'),
       pres, noPres: !pres.length, presTotal: pres.length ? fmt(sum(pres.map((x) => x.l))) : '', newPres: () => set({ f: { t: 'pres', id: null, name: '', cat: gas[0].id, base: all(0), val: '', d: m }, toast: null }),
-      isForm: !!fo && !kind, fClose: () => set({ f: null, menu: '' }), fTitle: O.t === 'cob' ? (fPres ? fPres.who + ' te devolvió plata' : '') : (O.id ? 'Editar ' : O.t === 'pres' ? 'Anotar ' : 'Nuevo ') + { fijo: 'gasto fijo', ing: 'ingreso', pres: 'préstamo' }[O.t],
-      fHasName: O.t !== 'cob', fNameL: O.t === 'pres' ? '¿A quién le prestaste?' : '¿Qué es?', fNameP: { fijo: 'Ej.: Gimnasio', ing: 'Ej.: Alquiler de la cochera', pres: 'Ej.: Juan' }[O.t] || '', fName: O.name, setFName: (e) => setF({ name: e.target.value }),
-      fHasCat: O.t === 'fijo', fDrop: [drop('fcat', 'Categoría', gas, fCat, (id) => ({ f: { ...O, cat: id } }))].map((x) => ({ ...x, edit: openEdit('cat') })),
-      fValL: serie ? (O.id ? 'Nuevo monto por mes' : 'Monto por mes') : O.t === 'pres' ? '¿Cuánto le prestaste?' : '¿Cuánto te devolvió?', fValP: serie && O.id ? 'Sin cambios' : '$0', fVal: escrito(O.val), setFVal: (e) => { const x = dig(e); setF({ val: O.t === 'cob' && Number(x) > fDebe ? aTexto(fDebe) : x, mes: null }); },
+      isForm: !!fo && !kind, fClose: () => set({ f: null, menu: '' }), fTitle: O.t === 'cob' ? (fPres ? fPres.who + ' te devolvió plata' : '') : (O.id ? 'Editar ' : O.t === 'pres' ? 'Anotar ' : 'Nuevo ') + { fijo: 'gasto fijo', ing: 'ingreso', pres: 'préstamo', tope: 'tope' + (O.elegida ? ' de ' + O.name : '') }[O.t],
+      fHasName: O.t !== 'cob' && !esTope, fNameL: O.t === 'pres' ? '¿A quién le prestaste?' : '¿Qué es?', fNameP: { fijo: 'Ej.: Gimnasio', ing: 'Ej.: Alquiler de la cochera', pres: 'Ej.: Juan' }[O.t] || '', fName: O.name, setFName: (e) => setF({ name: e.target.value }),
+      fHasCat: O.t === 'fijo' || (esTope && !O.elegida), fDrop: [drop('fcat', 'Categoría', esTope ? sinTope : gas, fCat, (id) => ({ f: { ...O, cat: id } }))].map((x) => ({ ...x, edit: openEdit('cat') })),
+      fValL: esTope ? (O.id ? 'Nuevo tope por mes' : 'Tope por mes') : serie ? (O.id ? 'Nuevo monto por mes' : 'Monto por mes') : O.t === 'pres' ? '¿Cuánto le prestaste?' : '¿Cuánto te devolvió?', fValP: serie && O.id ? 'Sin cambios' : '$0', fVal: escrito(O.val), setFVal: (e) => { const x = dig(e); setF({ val: O.t === 'cob' && Number(x) > fDebe ? aTexto(fDebe) : x, mes: null }); },
       fMesL: serie ? 'Desde qué mes' : O.t === 'pres' ? '¿Cuándo se lo prestaste?' : '¿En qué mes te lo devolvió?', fMes: cuando(O.d), fMDown: () => setF({ d: Math.max(O.t === 'pres' ? -1 : 0, O.d - 1) }), fMUp: () => setF({ d: Math.min(11, O.d + 1) }),
       fHasMeses: serie, fMeses: !serie ? [] : MESES.map((n, i) => ({ l: n, aria: 'Monto de ' + n.toLowerCase(), v: O.mes && O.mes.i === i ? escrito(O.mes.x) || '$0' : fmt(fV[i]), set: (e) => { const x = dig(e); setF({ base: fV.map((y, k) => k === i ? Number(x) : y), val: '', mes: { i, x } }); }, st: { display: 'block', width: '100%', boxSizing: 'border-box', height: '44px', border: '1px solid #7F9194', borderRadius: '10px', padding: '0 8px', font: 'inherit', fontSize: '16px', fontWeight: 600, color: fV[i] ? '#12262A' : '#52666A', background: '#FFFFFF' } })),
-      fBoxStyle: { borderRadius: '20px', padding: '14px 18px', background: (serie ? fAlerta : fDespues < 0 && O.d >= 0 && fNum > 0) || (O.t === 'pres' && fNum > 0 && fNum < fDev) ? '#FFE9C2' : '#D8EAE8' },
+      fBoxStyle: { borderRadius: '20px', padding: '14px 18px', background: (serie ? fAlerta || fCorto : fDespues < 0 && O.d >= 0 && fNum > 0) || (O.t === 'pres' && fNum > 0 && fNum < fDev) ? '#FFE9C2' : '#D8EAE8' },
       fSum: serie ? 'Total del año: ' + fmt(sum(fV)) : O.t === 'cob' ? (fDebe - fNum ? 'Todavía te debe ' + fmt(fDebe - fNum) : 'Con esto queda saldado') : fDev ? 'Ya te devolvió ' + fmt(fDev) : fNum ? 'Te debe ' + fmt(fNum) : 'Completá a quién y cuánto',
-      fNote: serie ? (fAlerta ? 'Con esto, ' + (ZF.min < Z.min ? 'a fin de ' + mesDe(ZF.mi).toLowerCase() + ' faltarían ' + fmt(-ZF.min) + '.' : lista(ZF.neg.map((i) => MESES[i].toLowerCase())) + (ZF.neg.length > 1 ? ' cerrarían' : ' cerraría') + ' en rojo.') : Z.neg.length && !ZF.neg.length ? 'Con esto ningún mes cierra en rojo.' : 'No deja más meses en rojo.') + (O.t === 'fijo' && O.id ? ' Si dejás de pagarlo, poné $0 desde ese mes.' : '')
+      fNote: serie ? (fAlerta ? 'Con esto, ' + (ZF.min < Z.min ? 'a fin de ' + mesDe(ZF.mi).toLowerCase() + ' faltarían ' + fmt(-ZF.min) + '.' : lista(ZF.neg.map((i) => MESES[i].toLowerCase())) + (ZF.neg.length > 1 ? ' cerrarían' : ' cerraría') + ' en rojo.') : Z.neg.length && !ZF.neg.length ? 'Con esto ningún mes cierra en rojo.' : 'No deja más meses en rojo.') + (O.t === 'fijo' && O.id ? ' Si dejás de pagarlo, poné $0 desde ese mes.' : fCorto ? ' Este tope es menor que los ' + fmt(fFijo) + ' de gastos fijos y cuotas que ya tiene la categoría.' : fFijo ? ' El tope incluye los ' + fmt(fFijo) + ' de gastos fijos y cuotas de la categoría.' : '')
         : O.t === 'pres' && fNum > 0 && fNum < fDev ? 'El préstamo no puede ser menor que lo que ya te devolvió.' : !fNum ? 'Acá vas a ver cómo cambia tu saldo.' : O.d < 0 ? 'No cambia tu saldo, porque fue antes de enero.' : 'Tu saldo de ' + MESES[O.d].toLowerCase() + ' pasa de ' + fmt(fSaldo) + ' a ' + fmt(fDespues) + '. No cuenta como ' + (O.t === 'cob' ? 'ingreso.' : 'gasto.'),
-      fCanDel: !!O.id && O.t !== 'cob', fDel: pedir('form'), fDelLabel: 'Borrar ' + ({ fijo: 'gasto fijo', ing: 'ingreso', pres: 'préstamo' }[O.t] || ''),
+      fCanDel: !!O.id && O.t !== 'cob', fDel: pedir('form'), fDelLabel: 'Borrar ' + ({ fijo: 'gasto fijo', ing: 'ingreso', pres: 'préstamo', tope: 'tope' }[O.t] || ''),
       fSave: fGuardar, fSaveLabel: !fOk ? 'Completá los datos para guardar' : O.t === 'cob' ? 'Anotar devolución' : O.id ? 'Guardar cambios' : 'Guardar', fSaveStyle: { width: '100%', height: '52px', border: 0, borderRadius: '12px', font: 'inherit', fontWeight: 700, cursor: 'pointer', background: fOk ? '#0B5C63' : '#D9E2E1', color: fOk ? '#FFFFFF' : '#4A5C60' },
       isPay, payClose: () => set({ pag: null }), payTitle: pd ? 'Pagar ' + (pd[0] + ' ' + pd[1]).trim() : '', payAmt: pag && typeof pag.val === 'string' && Number(pag.val) <= pMax ? escrito(pag.val) : pTot ? fmt(pTot) : '', setPayAmt: (e) => { const x = dig(e); setP({ val: Number(x) > pMax ? pMax : x }); },
       payAmtStyle: { display: 'block', width: '100%', maxWidth: '290px', margin: '0 auto', boxSizing: 'border-box', border: 0, borderBottom: '2px solid #FFFFFF', borderRadius: 0, padding: '0 0 4px', background: 'transparent', color: '#FFFFFF', textAlign: 'center', fontFamily: 'inherit', fontSize: (fmt(pTot).length <= 8 ? 56 : fmt(pTot).length <= 10 ? 46 : 36) + 'px', fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.03em' },
@@ -723,13 +734,13 @@ class Component extends DCLogic {
       goMes: go('mes'), goPagos: go('pagos'), goDeudas: go('deudas'), goAnual: go('anual'), goCargar: () => set({ ...(s.em ? limpio : {}), tab: 'cargar', toast: null }), close: () => set({ ...(s.em ? limpio : {}), menu: '', tab: 'mes' }), cargarTitle: em ? 'Editar movimiento' : 'Nuevo movimiento',
       tMes: tb('mes'), tPagos: tb('pagos'), tDeudas: tb('deudas'), tAnual: tb('anual'),
       monthName: MESES[m], prev: () => set({ m: (m + 11) % 12 }), next: () => set({ m: (m + 1) % 12 }),
-      saldo, saldoStyle: { fontSize: (saldo.length <= 8 ? 68 : saldo.length <= 10 ? 56 : saldo.length <= 12 ? 46 : 38) + 'px', fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.03em' }, ingPlan: fmt(ING[m]), plan, totals, cats, hasEmpty: empty.length > 0, emptyCats: empty.join(', '),
+      saldo, saldoStyle: { fontSize: (saldo.length <= 8 ? 68 : saldo.length <= 10 ? 56 : saldo.length <= 12 ? 46 : 38) + 'px', fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.03em' }, ingPlan: fmt(ING[m]), plan, totals, cats, hasEmpty: empty.length > 0, emptyCats: empty.join(', '), canTope: sinTope.length > 0, newTope: () => abrirTope(),
       noMovs: mine.length === 0, movs: mine.slice().reverse().map((v) => ({ fecha: cuandoFue(v.n), open: s.mo === v.id, toggle: () => set({ mo: s.mo === v.id ? null : v.id }), canEdit: !v.pid && !v.lid, canDel: !(v.lid && v.dir === -1), nota: v.pid ? 'Es un pago: si lo borrás, vuelve a quedar pendiente.' : v.lid ? (v.dir === -1 ? 'Se cambia desde Deudas, en Préstamos que diste.' : 'Si la borrás, te vuelve a deber ese monto.') : '', hasNota: !!(v.pid || v.lid),
         edit: () => set({ em: v.id, type: v.type, cat: v.cat, sub: v.sub, origen: v.origen, amt: aTexto(v.amt), desc: v.desc || '', menu: '', tab: 'cargar', toast: null }), del: pedir('mov', v.id), delLabel: 'Borrar',
         path: pathDe(v.cat), ico: icoDe(v.cat), desc: v.desc || subDe(v).name, meta: nom(v.cat) + ' · ' + (OR.find((o) => o.id === v.origen) || OR[0]).name, amt: (eff(v) > 0 ? '+' : '') + fmt(eff(v)), style: { fontWeight: 600, whiteSpace: 'nowrap', color: eff(v) > 0 ? '#0B7A5B' : '#12262A' } })),
       payLeft: fmt(payTotal - payDone), payDone: fmt(payDone), payTotal: fmt(payTotal), payGroups, payBar: { height: '10px', borderRadius: '5px', background: '#F2B632', width: Math.min(100, payDone / (payTotal || 1) * 100) + '%' },
       debtLeft: fmt(sum(debts.map((d) => d.l))), debts, debtBars,
-      yearRes: fmt(tot('R')), yearBars, yearRows: [['Ingresos esperados', sum(ING)], ['Gastos fijos', tot('F')], ['Cuotas de deudas', tot('C')]].map(([l, v], i) => ({ l, v: fmt(v), bar: { height: '12px', borderRadius: '4px', width: Math.min(100, v / (sum(ING) || 1) * 100) + '%', background: ['#0B7A5B','#0B5C63','#D96F32'][i] } })),
+      yearRes: fmt(tot('R')), yearBars, yearRows: [['Ingresos esperados', sum(ING)], ['Gastos fijos', tot('F')], ['Cuotas de deudas', tot('C')], ['Gastos variables', tot('V')]].map(([l, v], i) => ({ l, v: fmt(v), bar: { height: '12px', borderRadius: '4px', width: Math.min(100, v / (sum(ING) || 1) * 100) + '%', background: ['#0B7A5B','#0B5C63','#D96F32','#F2B632'][i] } })),
       donut, views, donutTotal: fmt(dt), donutStyle: { fontSize: fmt(dt).length <= 11 ? '21px' : '17px', fontWeight: 700 }, donutLabel: view === 'p' ? 'Presupuesto' : 'Gastado', donutAria: 'Reparto por categoría, total ' + fmt(dt),
       nextPays: pays.filter((p) => !isPaid(p)).sort((a, b) => faltaDe(b) - faltaDe(a)).slice(0, 3).map(row), hasNext: pays.some((p) => !isPaid(p)),
       formHead: { flex: 'none', padding: '20px 16px 18px', display: 'flex', flexDirection: 'column', gap: '14px', color: '#FFFFFF', background: { Gasto: '#B23C0A', Ingreso: '#0B7A5B', Ahorro: '#946500', Movim: '#52606F' }[s.type] },
